@@ -1,0 +1,21 @@
+# Secrets
+.env
+
+# Data (rebuilt by the scripts in backend/scripts)
+**/data/*.db
+*.sqlite
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node (in case the frontend later uses it)
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

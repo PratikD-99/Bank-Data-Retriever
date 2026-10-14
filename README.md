@@ -1,4 +1,4 @@
-# Bank Text-to-SQL
+# Bank Data Retriever
 
 Ask questions about a bank database in plain English. The backend sends your question to an LLM, the LLM writes SQL, the SQL runs read-only on the database, and the result comes back. If a question is unclear (for example, *"who is the best client?"*), the system asks a follow-up question instead of guessing.
 

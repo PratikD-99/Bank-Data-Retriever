@@ -1,6 +1,11 @@
 pandas
 sqlalchemy
 pymysql
-openai
+openai>=1.0
 python-dotenv
+fastapi
+uvicorn
+
+# testing
 pytest
+httpx

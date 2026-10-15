@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from app.sql_guard import QueryError, UnsafeSQLError, run_query, validate_sql
+from app.db.sql_guard import QueryError, UnsafeSQLError, run_query, validate_sql
 
 
 @pytest.fixture()
@@ -91,7 +91,7 @@ def test_sqlite_master_is_denied(db):
 
 def test_database_is_never_modified(db):
     # Even if validation were bypassed, the read-only connection must refuse writes.
-    from app import sql_guard
+    from app.db import sql_guard
     original = sql_guard.validate_sql
     sql_guard.validate_sql = lambda s: s          # simulate a validation bug
     try:

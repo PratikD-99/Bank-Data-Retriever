@@ -4,8 +4,9 @@ import sqlite3
 
 import pytest
 
-from app.llm import LLMError, make_llm_from_env
-from app.retriever import Conversation, Retriever, build_system_prompt, parse_model_json
+from app.llm.client import LLMError, make_llm_from_env
+from app.core.retriever import Conversation, Retriever, parse_model_json
+from app.llm.prompts import build_system_prompt
 
 
 class FakeLLM:
@@ -144,3 +145,10 @@ def test_unknown_provider_gives_a_clear_error(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "nonsense")
     with pytest.raises(LLMError, match="Unknown LLM_PROVIDER"):
         make_llm_from_env(load_env=False)
+
+
+def test_prompt_asks_for_top_five_and_stated_assumptions():
+    prompt = build_system_prompt()
+    assert "top 5 rows" in prompt
+    assert "State every assumption" in prompt
+    assert "role = 'owner'" in prompt

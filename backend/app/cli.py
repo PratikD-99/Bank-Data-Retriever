@@ -3,8 +3,9 @@ Terminal chat for trying the retriever. Run from the backend/ folder:
 
     python -m app.cli
 """
-from .llm import LLMError, make_llm_from_env
-from .retriever import DEFAULT_DB, Conversation, Retriever
+from .config import DB_PATH
+from .core.retriever import Conversation, Retriever
+from .llm.client import LLMError, make_llm_from_env
 
 
 def format_table(columns, rows, max_width=28) -> str:
@@ -22,8 +23,8 @@ def format_table(columns, rows, max_width=28) -> str:
 
 
 def main() -> None:
-    if not DEFAULT_DB.exists():
-        raise SystemExit(f"{DEFAULT_DB} not found. Run scripts/load_data.py and scripts/clean_data.py first.")
+    if not DB_PATH.exists():
+        raise SystemExit(f"{DB_PATH} not found. Run scripts/load_data.py and scripts/clean_data.py first.")
     try:
         llm = make_llm_from_env()
     except LLMError as exc:

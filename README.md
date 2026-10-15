@@ -1,65 +1,92 @@
 # Bank Data Retriever
 
-Ask questions about a bank database in plain English. The backend sends your question to an LLM, the LLM writes SQL, the SQL runs read-only on the database, and the result comes back. If a question is unclear (for example, *"who is the best client?"*), the system asks a follow-up question instead of guessing.
+**Ask a bank database questions in plain English. It asks back when your question is unclear.**
 
-> **Status: work in progress.** The data pipeline is done. The LLM backend and frontend are being built. See the [roadmap](#roadmap).
+The backend sends your question to an LLM, the LLM writes SQL, the SQL runs read-only on a local database, and the result comes back. If a question is vague (for example, *"who is the best client?"*), the system asks which measure you mean instead of guessing. If the database cannot answer a question (for example, *"who is the best employee?"*), it says so.
 
-The project has two separate parts that talk to each other over HTTP:
+> **Status: work in progress.** The data pipeline, the LLM backend, the SQL safety layer, and the HTTP API are working. The frontend and the accuracy evaluation are next. See the [roadmap](#roadmap).
 
-| Part | Folder | Role |
-|---|---|---|
-| Backend | [`backend/`](backend/) | Data pipeline, database, LLM calls, SQL safety checks, API (FastAPI, planned) |
-| Frontend | `frontend/` (planned) | Chat page in the browser. Calls the backend API only |
-
-## How it works (planned)
+## Example
 
 ```
-Browser  ->  Frontend (static chat page)  ->  Backend API (FastAPI)  ->  Groq API (LLM)
-                                                      |
-                                              backend/data/bank_clean.db
-                                              (SQLite, read-only)
+You: who is the best client
+Assistant (needs more detail): Which metric should define "best" client? Options: highest
+  current balance, most total transaction amount, most loans fully repaid, or most accounts owned.
+
+You: most total transactions
+Returns the top clients by total transaction amount.
+SQL: SELECT ... FROM clients c JOIN dispositions d ... GROUP BY c.client_id ORDER BY ... LIMIT 5
 ```
 
-1. The user types a question in the chat page.
-2. The frontend sends the question and conversation to the backend API.
-3. The backend sends them to the LLM with a description of the database.
-4. The LLM replies with either a SQL query or a follow-up question.
-5. SQL is checked (`SELECT` only), run on a read-only connection, and the rows are returned together with the SQL that was used.
-6. A follow-up question is shown as a normal chat message, and the user's reply continues the conversation.
+The system prints the SQL it ran, so every answer can be checked.
 
-The API key exists only in the backend. The frontend never sees it.
+## How it works
+
+```
+Browser  ->  Frontend (planned)  ->  Backend API (FastAPI)  ->  LLM (Groq)
+                                             |
+                                     backend/data/bank_clean.db
+                                     (SQLite, opened read-only)
+```
+
+1. The user sends a message to the API.
+2. The backend sends the conversation and a description of the database to the LLM.
+3. The LLM replies with SQL, a follow-up question, or an explanation that the data does not exist.
+4. SQL is validated, then run on a read-only connection. The rows go straight back to the user.
+5. A follow-up question is shown as a normal chat message, and the user's reply continues the conversation.
+
+### What the LLM sees
+
+Only the user's question and a plain-English description of the tables and columns. It never receives the database rows, so the data stays on your machine. The one-line description shown with each result is written by the LLM before it sees any data.
+
+### Safety
+
+The LLM's output is treated as untrusted. Two independent layers protect the database:
+
+1. **Validation:** only a single `SELECT` (or `WITH ... SELECT`) is accepted. Everything else is rejected before it reaches the database.
+2. **Read-only execution:** the database is opened read-only, with a SQLite authorizer that allows reading only the known tables. A row limit and a time limit stop runaway queries.
+
+If generated SQL fails, the error is sent back to the LLM and it retries, up to three attempts.
 
 ## Project structure
 
 ```
-bank-text-to-sql/
-├── README.md                 # this file: overview
+Bank-Data-Retriever/
+├── README.md                  # this file
 ├── .gitignore
-├── backend/
-│   ├── README.md             # backend setup, dataset, data pipeline
+├── backend/                   # data pipeline, LLM logic, API (see backend/README.md)
+│   ├── app/
+│   │   ├── api/               # FastAPI routes, request schemas, sessions
+│   │   ├── core/              # conversation logic (retriever)
+│   │   ├── llm/               # LLM client, prompts, database description
+│   │   ├── db/                # SQL safety layer
+│   │   ├── cli.py             # terminal chat
+│   │   └── config.py
+│   ├── scripts/               # load_data.py, clean_data.py
+│   ├── tests/
+│   ├── data/                  # databases are created here (not committed)
 │   ├── requirements.txt
-│   ├── .env.example          # template for the API key
-│   ├── data/                 # databases are created here (not committed)
-│   └── scripts/
-│       ├── load_data.py      # download raw data -> backend/data/bank.db
-│       └── clean_data.py     # clean it          -> backend/data/bank_clean.db
-└── frontend/                 # planned
+│   └── .env.example
+└── frontend/                  # planned: separate chat page that calls the API
 ```
+
+The backend and the frontend are separate parts that talk to each other over HTTP. The API key exists only in the backend.
 
 ## Quick start
 
-Setup for the data pipeline and backend is in [`backend/README.md`](backend/README.md). Frontend instructions will be added when it exists.
+Setup, running the chat, and the API are described in [`backend/README.md`](backend/README.md). Frontend instructions will be added when it exists.
 
 ## Roadmap
 
 - [x] Download the dataset into SQLite
 - [x] Clean the data and rename tables and columns
-- [ ] Schema description for the LLM
-- [ ] Core function: question in, then SQL result or follow-up question
-- [ ] Read-only safety check (`SELECT` only)
-- [ ] FastAPI backend with conversation history
+- [x] Schema description for the LLM, with tests against the real database
+- [x] Core logic: question in, then a result, a follow-up question, or "unanswerable"
+- [x] Read-only SQL safety layer
+- [x] HTTP API with one conversation per session
 - [ ] Frontend chat page (separate from the backend)
-- [ ] Evaluation set with accuracy results
+- [ ] Evaluation set with measured accuracy
+- [ ] Compare the hosted model with a local model
 - [ ] Demo recording
 
 ## Data source and citation

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from app.schema_context import TABLES, VALUES, build_schema_prompt
+from app.llm.schema_context import TABLES, VALUES, build_schema_prompt
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "bank_clean.db"
 

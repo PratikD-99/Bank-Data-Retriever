@@ -10,36 +10,13 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
 
-from .schema_context import TABLES, build_schema_prompt
-from .sql_guard import QueryError, UnsafeSQLError, run_query
+from ..config import DB_PATH
+from ..db.sql_guard import QueryError, UnsafeSQLError, run_query
+from ..llm.prompts import build_system_prompt
+from ..llm.schema_context import TABLES
 
-DEFAULT_DB = Path(__file__).resolve().parent.parent / "data" / "bank_clean.db"
 MAX_HISTORY = 20
-
-INSTRUCTIONS = """You are a careful data assistant that answers questions about a bank database by writing SQL.
-You are given the database schema below. You never see the data itself, only the schema.
-
-Reply with ONE JSON object and nothing else, using exactly one of these shapes:
-
-1. {"action": "sql", "sql": "<one SQLite SELECT statement>", "message": "<one sentence saying what the query returns>"}
-2. {"action": "clarify", "message": "<one short question for the user>"}
-3. {"action": "unanswerable", "message": "<why the database cannot answer this, and what it can answer instead>"}
-
-Rules:
-- Use "clarify" when the question is ambiguous in a way that would change the SQL. Typical case: a vague word such as "best", "top", "worst" or "riskiest" with no measure given.
-- Do NOT ask when a sensible default exists. For example, "how many clients are there?" needs no clarification.
-- Ask only one question at a time. When you can, offer 2 to 4 concrete options inside the question.
-- If the user's latest message answers your previous clarifying question, use that answer and write the SQL now. Do not ask again.
-- Use "unanswerable" when the question needs data that does not exist in the schema (see the NOTES section).
-- SQL rules: exactly one SELECT statement (WITH is allowed), SQLite syntax, only tables and columns from the schema, no semicolons inside the query, add LIMIT 50 to queries that list rows, and use readable column aliases.
-- In the "sql" action, "message" describes what the query returns. Do not guess the results, because you will not see them.
-- Output valid JSON only: no markdown and no code fences."""
-
-
-def build_system_prompt() -> str:
-    return INSTRUCTIONS + "\n\n" + build_schema_prompt()
 
 
 @dataclass
@@ -81,7 +58,7 @@ def parse_model_json(raw: str) -> dict:
 class Retriever:
     """Stateless: give it a conversation history, get one Reply back."""
 
-    def __init__(self, llm, db_path=DEFAULT_DB, allowed_tables=None,
+    def __init__(self, llm, db_path=DB_PATH, allowed_tables=None,
                  max_attempts: int = 3, max_rows: int = 200):
         self.llm = llm                      # any object with .complete(messages) -> str
         self.db_path = db_path

@@ -5,13 +5,12 @@ Groq and a local Ollama server both speak this format, so switching provider
 is a settings change (see .env.example), not a code change.
 """
 import os
-from pathlib import Path
 
 from dotenv import load_dotenv
 from openai import OpenAI
 import openai
 
-BACKEND_DIR = Path(__file__).resolve().parent.parent
+from ..config import ENV_PATH
 
 PROVIDERS = {
     "groq": {
@@ -65,7 +64,7 @@ class LLMClient:
 def make_llm_from_env(load_env: bool = True) -> LLMClient:
     """Build the client from environment variables (and backend/.env)."""
     if load_env:
-        load_dotenv(BACKEND_DIR / ".env")
+        load_dotenv(ENV_PATH)
 
     provider = os.getenv("LLM_PROVIDER", "groq").strip().lower()
     if provider not in PROVIDERS:

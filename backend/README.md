@@ -1,6 +1,6 @@
 # Backend
 
-Data pipeline, database, and (planned) API for the Bank Text-to-SQL project. All commands below are run from inside this `backend/` folder.
+Data pipeline, LLM logic, SQL safety layer, and HTTP API for Bank Data Retriever. Run every command below from inside this `backend/` folder.
 
 ## Dataset
 
@@ -32,18 +32,18 @@ The **Berka (PKDD'99) financial dataset**: real, anonymized data from a Czech ba
 
 ### Things to know about the data
 
-- **The data is from the 1990s.** Transactions end on 1998-12-31 and loans on 1998-12-08. For relative dates such as "last month" the system will use a fixed reference date instead of today's date.
-- **Amounts are never negative.** Use the `direction` column (`credit` or `debit`) to tell money in from money out.
-- **There is no employee, sales, or profit data.** The dataset has clients, accounts, loans, cards, and transactions only.
+- **The data is from the 1990s.** Transactions end on 1998-12-31 and loans on 1998-12-08. The system treats 1999-01-01 as "today", so "last year" means 1998.
+- **Amounts are never negative.** The `direction` column (`credit` or `debit`) tells money in from money out.
+- **There is no employee, sales, or profit data.** Questions that need it are answered with an explanation instead of a guess.
 
 ## Setup
 
-**Requirements:** Python 3 (tested with Python `<fill in your version>`) and an internet connection for the first download.
+**Requirements:** Python 3 (tested with Python 3.13) and an internet connection for the first data download.
 
 ```bash
 # 1. Clone the repository and enter the backend folder
-git clone <your-repo-url>
-cd bank-text-to-sql/backend
+git clone https://github.com/PratikD-99/Bank-Data-Retriever.git
+cd Bank-Data-Retriever/backend
 
 # 2. Create and activate a virtual environment
 python -m venv .venv
@@ -62,12 +62,75 @@ python scripts/clean_data.py
 
 If step 4 cannot connect, your network may block port 3306 (common on college and mobile networks). Try a different network.
 
-Step 5 ends with a set of sanity checks (row counts, date ranges, code values). Expected values include 1,056,320 transactions, transaction dates from 1993-01-01 to 1998-12-31, and 682 loans.
+Step 5 ends with sanity checks (row counts, date ranges, code values). Expected values include 1,056,320 transactions, transaction dates from 1993-01-01 to 1998-12-31, and 682 loans.
 
-## Configuration (needed once the LLM backend is added)
+## Configuration
+
+Create your settings file and add your own API key:
 
 ```bash
 copy .env.example .env          # Windows  (cp .env.example .env on macOS / Linux)
 ```
 
-Open `.env` and add your own Groq API key. Never commit `.env`; it is listed in `.gitignore`.
+Open `.env` and set `GROQ_API_KEY` (free keys are available at https://console.groq.com/keys). **Never commit `.env`** and never put a real key in `.env.example`; `.env` is listed in `.gitignore`.
+
+| Setting | Purpose | Default |
+|---|---|---|
+| `LLM_PROVIDER` | `groq` (hosted) or `ollama` (local) | `groq` |
+| `GROQ_API_KEY` | Your Groq key | required for `groq` |
+| `LLM_MODEL` | Model name; see the [Groq model list](https://console.groq.com/docs/models) | `openai/gpt-oss-120b` |
+| `FRONTEND_ORIGINS` | Addresses the frontend is served from (CORS) | common localhost ports |
+
+Model names change over time. If you get a "model not found" error, pick a current one from the list above.
+
+The code also supports a local model through Ollama (`LLM_PROVIDER=ollama`), since both use the same OpenAI-compatible API. This has not been tested or evaluated yet.
+
+## Run the tests
+
+```bash
+python -m pytest
+```
+
+The tests use a scripted fake LLM, so they need no network and no API key. They cover the SQL safety layer, the conversation logic, the API, and a check that the database description matches the real `data/bank_clean.db` (those tests are skipped if the database does not exist yet).
+
+## Run the terminal chat
+
+```bash
+python -m app.cli
+```
+
+Type a question, and `quit` to exit. Use `python -m`, not `python app/cli.py`, because the code is a package.
+
+## Run the API
+
+```bash
+uvicorn app.api.main:app --reload --port 8000
+```
+
+Interactive documentation is at http://127.0.0.1:8000/docs.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/health` | Check the server is running |
+| `POST` | `/chat` | Send a message; returns a result, a follow-up question, or an explanation |
+| `DELETE` | `/sessions/{session_id}` | Forget a conversation |
+
+`POST /chat` takes `{"message": "...", "session_id": "..."}`. Leave out `session_id` to start a new conversation, and send the one from the previous reply to continue it.
+
+```bash
+curl -X POST http://127.0.0.1:8000/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "How many clients are there?"}'
+```
+
+The reply contains `session_id` and a `reply` with `type` (`result`, `clarify`, `unanswerable`, or `error`), `message`, and for results the `sql`, `columns`, and `rows`.
+
+Current limits: sessions live in memory and are lost on restart, and there is no user login or rate limiting. It is meant for local use and demos.
+
+## Schema description for the LLM
+
+`app/llm/schema_context.py` holds the plain-English description of every table and column, the allowed values of coded columns, table relationships, and notes (reference date, SQLite dialect, what data does not exist). `app/llm/prompts.py` adds the instructions on when to answer, ask, or decline. Print the exact text sent to the LLM:
+
+```bash
+python -m app.llm.prompts
+```

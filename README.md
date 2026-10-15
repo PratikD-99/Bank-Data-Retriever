@@ -4,7 +4,7 @@
 
 The backend sends your question to an LLM, the LLM writes SQL, the SQL runs read-only on a local database, and the result comes back. If a question is vague (for example, *"who is the best client?"*), the system asks which measure you mean instead of guessing. If the database cannot answer a question (for example, *"who is the best employee?"*), it says so.
 
-> **Status: work in progress.** The data pipeline, the LLM backend, the SQL safety layer, and the HTTP API are working. The frontend and the accuracy evaluation are next. See the [roadmap](#roadmap).
+> **Status: work in progress.** The data pipeline, the LLM backend, the SQL safety layer, the HTTP API, and the chat frontend are working. The accuracy evaluation is next. See the [roadmap](#roadmap).
 
 ## Example
 
@@ -23,7 +23,7 @@ The system prints the SQL it ran, so every answer can be checked.
 ## How it works
 
 ```
-Browser  ->  Frontend (planned)  ->  Backend API (FastAPI)  ->  LLM (Groq)
+Browser  ->  Frontend (static chat page)  ->  Backend API (FastAPI)  ->  LLM (Groq)
                                              |
                                      backend/data/bank_clean.db
                                      (SQLite, opened read-only)
@@ -67,14 +67,19 @@ Bank-Data-Retriever/
 │   ├── data/                  # databases are created here (not committed)
 │   ├── requirements.txt
 │   └── .env.example
-└── frontend/                  # planned: separate chat page that calls the API
+└── frontend/                  # chat page (plain HTML/CSS/JS) that calls the API
+    ├── index.html
+    ├── style.css
+    ├── app.js
+    └── README.md
 ```
 
 The backend and the frontend are separate parts that talk to each other over HTTP. The API key exists only in the backend.
 
 ## Quick start
 
-Setup, running the chat, and the API are described in [`backend/README.md`](backend/README.md). Frontend instructions will be added when it exists.
+1. Set up the data and the backend: [`backend/README.md`](backend/README.md)
+2. Start the backend API and the chat page: [`frontend/README.md`](frontend/README.md)
 
 ## Roadmap
 
@@ -84,7 +89,7 @@ Setup, running the chat, and the API are described in [`backend/README.md`](back
 - [x] Core logic: question in, then a result, a follow-up question, or "unanswerable"
 - [x] Read-only SQL safety layer
 - [x] HTTP API with one conversation per session
-- [ ] Frontend chat page (separate from the backend)
+- [x] Frontend chat page (separate from the backend)
 - [ ] Evaluation set with measured accuracy
 - [ ] Compare the hosted model with a local model
 - [ ] Demo recording

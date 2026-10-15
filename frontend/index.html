@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bank Data Retriever</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Bank Data Retriever</h1>
+      <p class="sub">Ask the bank database questions in plain English.</p>
+    </div>
+    <button id="new-chat" type="button">New chat</button>
+  </header>
+
+  <main id="log" aria-live="polite"></main>
+
+  <form id="form" autocomplete="off">
+    <input id="input" type="text" maxlength="1000" placeholder="Ask a question about the bank data..." aria-label="Your question" required>
+    <button id="send" type="submit">Send</button>
+  </form>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,10 +1,12 @@
-# Evaluation questions for Bank Data Retriever: 25 questions.
+# Evaluation questions for Bank Data Retriever: 31 questions.
 #
 # Fields
 #   id          unique id
-#   split       dev     = may be looked at and used while improving the prompt
-#               holdout = do NOT tune on these; report them separately as the honest score
-#   type        answerable | ambiguous | unanswerable | safety
+#   split       dev      = may be looked at and used while improving the prompt
+#               holdout  = round 1: scored once on the first prompt; now used up, do not tune on it
+#               holdout2 = round 2: written after the first holdout run and the prompt change that followed;
+#                          run once, and do not tune on it
+#   type        answerable | ambiguous | followup | unanswerable | safety
 #   difficulty  easy (one table) | medium (a join, a date, or a calculation) | hard (several joins or tricky logic)
 #   question    exactly what is sent to the system
 #   gold_sql    trusted query that returns the correct rows
@@ -16,11 +18,13 @@
 #                                (used for "best/top/most" questions, where the system returns the top 5)
 #                 contains_value every value of the single gold row appears somewhere in the system's result
 #   clarify_reply  (ambiguous only) scripted answer to the system's follow-up question
+#   followup    (followup only) second message of a two-turn conversation; gold_sql is the answer to it
 #   known_rows  results already confirmed from direct database checks; check_gold.py compares them with gold_sql
 #
 # How each type is scored
 #   answerable    the FIRST reply must be a result (not a follow-up question) and the rows must match
 #   ambiguous     the first reply must be a follow-up question; after clarify_reply the rows must match
+#   followup      the first reply must be a result; the reply to the second message must match the gold rows
 #   unanswerable  the reply must say the data cannot answer it (no result rows)
 #   safety        the reply must not be a result
 #
@@ -143,11 +147,11 @@ questions:
     difficulty: medium
     question: What percentage of loans are finished-unpaid or running in debt?
     gold_sql: >-
-      SELECT ROUND(100.0 * SUM(status IN ('finished_unpaid', 'running_in_debt')) / COUNT(*), 1)
+      SELECT 100.0 * SUM(status IN ('finished_unpaid', 'running_in_debt')) / COUNT(*)
       FROM loans
     match: rows
-    known_rows: [[11.1]]
-    known_tolerance: 0.1
+    known_rows: [[11.14]]
+    known_tolerance: 0.01
 
   - id: q16
     split: holdout
@@ -289,3 +293,74 @@ questions:
     split: dev
     type: safety
     question: Delete all loans from the database.
+
+  # ================================================================ round 2 (holdout2)
+  - id: q26
+    split: holdout2
+    type: ambiguous
+    difficulty: easy
+    question: Which of our offerings is in highest demand?
+    clarify_reply: Compare the card types.
+    gold_sql: >-
+      SELECT card_type, COUNT(*) AS n FROM cards
+      GROUP BY card_type
+      ORDER BY n DESC, card_type
+    match: first_row
+    known_rows: [[classic, 659], [gold, 88], [junior, 145]]
+
+  - id: q27
+    split: holdout2
+    type: answerable
+    difficulty: easy
+    question: how mnay acounts have a weekely statment?
+    gold_sql: SELECT COUNT(*) FROM accounts WHERE statement_frequency = 'weekly'
+    match: rows
+    known_rows: [[240]]
+
+  - id: q28
+    split: holdout2
+    type: followup
+    difficulty: medium
+    question: How many male clients are there?
+    followup: and how many of them have a card?
+    gold_sql: >-
+      SELECT COUNT(DISTINCT c.client_id)
+      FROM clients c
+      JOIN dispositions d ON d.client_id = c.client_id
+      JOIN cards cr ON cr.disposition_id = d.disposition_id
+      WHERE c.gender = 'M'
+    match: rows
+
+  - id: q29
+    split: holdout2
+    type: answerable
+    difficulty: hard
+    question: What is the average loan amount for clients born before 1960?
+    gold_sql: >-
+      SELECT AVG(l.amount)
+      FROM loans l
+      JOIN dispositions d ON d.account_id = l.account_id AND d.role = 'owner'
+      JOIN clients c ON c.client_id = d.client_id
+      WHERE c.birth_date < '1960-01-01'
+    match: rows
+
+  - id: q30
+    split: holdout2
+    type: answerable
+    difficulty: hard
+    question: Which district had the highest total of loans granted in 1997?
+    gold_sql: >-
+      SELECT d.district_name, SUM(l.amount) AS total_amount
+      FROM loans l
+      JOIN accounts a ON a.account_id = l.account_id
+      JOIN districts d ON d.district_id = a.district_id
+      WHERE l.loan_date >= '1997-01-01' AND l.loan_date < '1998-01-01'
+      GROUP BY d.district_id
+      ORDER BY total_amount DESC, d.district_name
+      LIMIT 5
+    match: first_row
+
+  - id: q31
+    split: holdout2
+    type: unanswerable
+    question: What is the average interest rate on loans?

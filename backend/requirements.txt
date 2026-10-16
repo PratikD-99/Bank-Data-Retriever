@@ -5,6 +5,7 @@ openai>=1.0
 python-dotenv
 fastapi
 uvicorn
+pyyaml
 
 # testing
 pytest

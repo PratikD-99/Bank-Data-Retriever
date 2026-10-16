@@ -114,7 +114,11 @@ class Conversation:
 
     def send(self, user_text: str) -> Reply:
         self.history.append({"role": "user", "content": user_text})
-        reply = self.retriever.ask(self.history)
+        try:
+            reply = self.retriever.ask(self.history)
+        except Exception:
+            self.history.pop()              # the call failed, so forget this turn and let the caller retry
+            raise
         if reply.type == "error":
             self.history.pop()              # do not keep a turn that produced nothing
         else:

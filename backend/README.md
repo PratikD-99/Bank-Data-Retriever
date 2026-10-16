@@ -134,3 +134,18 @@ Current limits: sessions live in memory and are lost on restart, and there is no
 ```bash
 python -m app.llm.prompts
 ```
+
+## Run the evaluation
+
+`evaluation/questions.yaml` holds 31 test questions, each with a trusted gold query where one applies. The questions are split into `dev` (may be used to improve the prompt) and two holdout rounds (run once, never tuned on).
+
+```bash
+python -m evaluation.check_gold                  # run the gold queries on your database and check them
+python -m evaluation.run_eval --split dev        # run the questions through the system (uses your API quota)
+python -m evaluation.run_eval --split holdout2   # also: holdout, all (default)
+python -m evaluation.run_eval --provider ollama --model <name>   # compare another model
+```
+
+The runner prints a results table (accuracy by group and type, confident wrong answers, unneeded follow-up questions, response time) and saves it in `evaluation/results/` as Markdown and JSON, including every question, the SQL generated, and the reply. Run `check_gold` first: a wrong gold query would blame the system for a mistake in the test.
+
+The results of the runs, with the method and limits, are in [`../docs/EVALUATION.md`](../docs/EVALUATION.md).

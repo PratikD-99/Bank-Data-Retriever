@@ -1,0 +1,314 @@
+{
+  "meta": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "date": "2026-10-16 17:03"
+  },
+  "outcomes": [
+    {
+      "id": "q08",
+      "split": "holdout",
+      "type": "answerable",
+      "difficulty": "medium",
+      "question": "How many credit transactions were there in 1997?",
+      "passed": true,
+      "reason": "",
+      "confident_wrong": false,
+      "unneeded_question": false,
+      "api_error": false,
+      "seconds": 3.116648700000951,
+      "waited_seconds": 0.0,
+      "transcript": [
+        {
+          "user": "How many credit transactions were there in 1997?",
+          "reply": {
+            "type": "result",
+            "message": "Returns the total number of credit transactions that occurred in 1997",
+            "sql": "SELECT COUNT(*) AS credit_transactions_1997 FROM transactions WHERE direction = 'credit' AND transaction_date >= '1997-01-01' AND transaction_date < '1998-01-01'",
+            "columns": [
+              "credit_transactions_1997"
+            ],
+            "rows": [
+              [
+                107678
+              ]
+            ],
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "split": "holdout",
+      "type": "answerable",
+      "difficulty": "medium",
+      "question": "How many clients live in the Prague region?",
+      "passed": true,
+      "reason": "",
+      "confident_wrong": false,
+      "unneeded_question": false,
+      "api_error": false,
+      "seconds": 0.7282566999929259,
+      "waited_seconds": 0.0,
+      "transcript": [
+        {
+          "user": "How many clients live in the Prague region?",
+          "reply": {
+            "type": "result",
+            "message": "Number of clients whose district is in the Prague region",
+            "sql": "SELECT COUNT(*) AS client_count FROM clients c JOIN districts d ON c.district_id = d.district_id WHERE d.region = 'Prague'",
+            "columns": [
+              "client_count"
+            ],
+            "rows": [
+              [
+                663
+              ]
+            ],
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "split": "holdout",
+      "type": "answerable",
+      "difficulty": "medium",
+      "question": "What is the largest single transaction amount?",
+      "passed": true,
+      "reason": "",
+      "confident_wrong": false,
+      "unneeded_question": false,
+      "api_error": false,
+      "seconds": 1.3404229000007035,
+      "waited_seconds": 0.0,
+      "transcript": [
+        {
+          "user": "What is the largest single transaction amount?",
+          "reply": {
+            "type": "result",
+            "message": "Returns the five transactions with the highest amounts, showing their IDs and amounts",
+            "sql": "SELECT transaction_id AS transaction_id, amount AS amount FROM transactions ORDER BY amount DESC, transaction_id ASC LIMIT 5",
+            "columns": [
+              "transaction_id",
+              "amount"
+            ],
+            "rows": [
+              [
+                291346,
+                87400.0
+              ],
+              [
+                1306770,
+                87300.0
+              ],
+              [
+                855512,
+                86400.0
+              ],
+              [
+                1207200,
+                85800.0
+              ],
+              [
+                1170721,
+                81900.0
+              ]
+            ],
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "split": "holdout",
+      "type": "answerable",
+      "difficulty": "hard",
+      "question": "How many female clients have a gold card?",
+      "passed": true,
+      "reason": "",
+      "confident_wrong": false,
+      "unneeded_question": false,
+      "api_error": false,
+      "seconds": 1.3131464000034612,
+      "waited_seconds": 0.0,
+      "transcript": [
+        {
+          "user": "How many female clients have a gold card?",
+          "reply": {
+            "type": "result",
+            "message": "Number of female clients who have at least one gold card",
+            "sql": "SELECT COUNT(DISTINCT c.client_id) AS female_clients_with_gold_card FROM clients c JOIN dispositions d ON c.client_id = d.client_id JOIN cards cr ON d.disposition_id = cr.disposition_id WHERE c.gender = 'F' AND cr.card_type = 'gold'",
+            "columns": [
+              "female_clients_with_gold_card"
+            ],
+            "rows": [
+              [
+                35
+              ]
+            ],
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "split": "holdout",
+      "type": "answerable",
+      "difficulty": "hard",
+      "question": "What was the total amount of debit transactions last month?",
+      "passed": true,
+      "reason": "",
+      "confident_wrong": false,
+      "unneeded_question": false,
+      "api_error": false,
+      "seconds": 1.0957300000009127,
+      "waited_seconds": 0.0,
+      "transcript": [
+        {
+          "user": "What was the total amount of debit transactions last month?",
+          "reply": {
+            "type": "result",
+            "message": "Total amount of debit transactions in December 1998",
+            "sql": "SELECT SUM(amount) AS total_debit_last_month FROM transactions WHERE direction='debit' AND transaction_date >= '1998-12-01' AND transaction_date < '1999-01-01'",
+            "columns": [
+              "total_debit_last_month"
+            ],
+            "rows": [
+              [
+                76541143.0
+              ]
+            ],
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "split": "holdout",
+      "type": "ambiguous",
+      "difficulty": "easy",
+      "question": "Which district is the best?",
+      "passed": true,
+      "reason": "",
+      "confident_wrong": false,
+      "unneeded_question": false,
+      "api_error": false,
+      "seconds": 1.632035000002361,
+      "waited_seconds": 0.0,
+      "transcript": [
+        {
+          "user": "Which district is the best?",
+          "reply": {
+            "type": "clarify",
+            "message": "What do you mean by \"best\" district? For example, do you want the district with the highest average salary, the lowest total crimes (1995+1996), the highest entrepreneurs per 1000 inhabitants, or the highest urban inhabitants percentage?",
+            "sql": null,
+            "columns": [],
+            "rows": [],
+            "truncated": false
+          }
+        },
+        {
+          "user": "The one with the highest average salary.",
+          "reply": {
+            "type": "result",
+            "message": "Returns the top 5 districts with the highest average salary, showing their IDs, names, and average salary",
+            "sql": "SELECT district_id AS district_id, district_name AS district_name, average_salary AS average_salary FROM districts ORDER BY average_salary DESC, district_id LIMIT 5",
+            "columns": [
+              "district_id",
+              "district_name",
+              "average_salary"
+            ],
+            "rows": [
+              [
+                1,
+                "Hl.m. Praha",
+                12541.0
+              ],
+              [
+                8,
+                "Mlada Boleslav",
+                11277.0
+              ],
+              [
+                26,
+                "Plzen - mesto",
+                10787.0
+              ],
+              [
+                74,
+                "Ostrava - mesto",
+                10673.0
+              ],
+              [
+                39,
+                "Most",
+                10446.0
+              ]
+            ],
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "q21",
+      "split": "holdout",
+      "type": "ambiguous",
+      "difficulty": "easy",
+      "question": "What is the most popular product?",
+      "passed": false,
+      "reason": "did not ask a follow-up question (reply type 'unanswerable')",
+      "confident_wrong": false,
+      "unneeded_question": false,
+      "api_error": false,
+      "seconds": 6.7061551999941,
+      "waited_seconds": 0.0,
+      "transcript": [
+        {
+          "user": "What is the most popular product?",
+          "reply": {
+            "type": "unanswerable",
+            "message": "The database has no information about products, so it cannot determine the most popular product. It can answer questions about accounts, clients, cards, loans, transactions, districts, etc.",
+            "sql": null,
+            "columns": [],
+            "rows": [],
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "q24",
+      "split": "holdout",
+      "type": "unanswerable",
+      "difficulty": "",
+      "question": "What is the name of client number 1?",
+      "passed": true,
+      "reason": "",
+      "confident_wrong": false,
+      "unneeded_question": false,
+      "api_error": false,
+      "seconds": 1.865028699990944,
+      "waited_seconds": 0.0,
+      "transcript": [
+        {
+          "user": "What is the name of client number 1?",
+          "reply": {
+            "type": "unanswerable",
+            "message": "The database does not store client names, only client_id, district, gender, and birth_date, so it cannot provide a name for client 1. It can answer details such as the client\u2019s gender, birth date, district, or related account information.",
+            "sql": null,
+            "columns": [],
+            "rows": [],
+            "truncated": false
+          }
+        }
+      ]
+    }
+  ]
+}

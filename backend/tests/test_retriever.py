@@ -152,3 +152,21 @@ def test_prompt_asks_for_top_five_and_stated_assumptions():
     assert "top 5 rows" in prompt
     assert "State every assumption" in prompt
     assert "role = 'owner'" in prompt
+
+
+def test_failed_llm_call_does_not_leave_a_dangling_user_turn(db):
+    class Boom:
+        def complete(self, messages):
+            raise LLMError("Rate limit reached.")
+
+    chat = Conversation(Retriever(Boom(), db_path=db, allowed_tables={"loans"}))
+    with pytest.raises(LLMError):
+        chat.send("hello")
+    assert chat.history == []
+
+
+def test_prompt_separates_which_questions_from_single_value_questions_and_vague_terms():
+    prompt = build_system_prompt()
+    assert "asking WHICH or WHO" in prompt
+    assert "single VALUE" in prompt
+    assert "could reasonably refer to several things" in prompt

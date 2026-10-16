@@ -48,7 +48,7 @@ The LLM's output is treated as untrusted. Two independent layers protect the dat
 
 If generated SQL fails, the error is sent back to the LLM and it retries, up to three attempts.
 
-## Project structure
+## Project Structure
 
 ```
 Bank-Data-Retriever/

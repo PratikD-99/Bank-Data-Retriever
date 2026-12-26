@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from app.db.sql_guard import QueryError, UnsafeSQLError, run_query, validate_sql
+from backend.database import QueryError, UnsafeSQLError, run_query, validate_sql
 
 
 @pytest.fixture()
@@ -91,7 +91,7 @@ def test_sqlite_master_is_denied(db):
 
 def test_database_is_never_modified(db):
     # Even if validation were bypassed, the read-only connection must refuse writes.
-    from app.db import sql_guard
+    from backend import database as sql_guard
     original = sql_guard.validate_sql
     sql_guard.validate_sql = lambda s: s          # simulate a validation bug
     try:
@@ -109,3 +109,53 @@ def test_slow_query_is_stopped(db):
             "SELECT COUNT(*) FROM c")
     with pytest.raises(QueryError):
         run_query(db, slow, ALLOWED, timeout_s=0.3)
+
+
+def test_large_value_is_blocked(db):
+    with pytest.raises(QueryError):
+        run_query(db, "SELECT randomblob(3000000)", ALLOWED)
+
+
+def test_clarification_and_private_rows(db):
+    import json
+    from backend.llm import ask
+
+    messages_seen = []
+    replies = iter([
+        {"action": "clarify", "message": "Highest loan amount or number of loans?"},
+        {"action": "sql", "sql": "SELECT amount FROM loans ORDER BY amount DESC LIMIT 1",
+         "message": "Highest loan amount"},
+        {"action": "sql", "sql": "SELECT COUNT(*) FROM loans", "message": "Loan count"},
+    ])
+
+    def complete(messages):
+        messages_seen.append(list(messages))
+        return json.dumps(next(replies))
+
+    history = []
+    assert ask("What is the best loan?", history, complete=complete, db_path=db)["type"] == "clarify"
+    reply = ask("Highest amount", history, complete=complete, db_path=db)
+    assert reply["rows"] == [[100.0]]
+    assert ask("How many loans?", history, complete=complete, db_path=db)["rows"] == [[10]]
+    assert "100.0" not in json.dumps(messages_seen[-1])
+    assert "rows" not in json.dumps(history)
+
+
+def test_blocked_model_query(db):
+    from backend.llm import ask
+
+    reply = ask("Delete all loans", [], db_path=db,
+                complete=lambda _: '{"action":"sql","sql":"DELETE FROM loans","message":"Delete"}')
+    assert reply["type"] == "error"
+    assert run_query(db, "SELECT COUNT(*) FROM loans", ALLOWED).rows == [[10]]
+
+
+def test_evaluation_with_fake_model(db):
+    from backend.evaluate import evaluate_question
+
+    case = {"question": "How many loans?", "type": "answerable", "match": "rows"}
+    passed, _ = evaluate_question(
+        case, [[10]], db_path=db,
+        complete=lambda _: '{"action":"sql","sql":"SELECT COUNT(*) FROM loans","message":"Loan count"}',
+    )
+    assert passed

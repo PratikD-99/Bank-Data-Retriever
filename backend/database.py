@@ -14,6 +14,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
+DB_PATH = Path(__file__).resolve().parent / "data" / "bank_clean.db"
+TABLES = {
+    "accounts", "clients", "districts", "dispositions", "cards",
+    "loans", "standing_orders", "transactions",
+}
+
+
 class UnsafeSQLError(ValueError):
     """The SQL is not an allowed read-only query."""
 
@@ -79,16 +86,24 @@ def run_query(db_path, sql: str, allowed_tables, max_rows: int = 200,
     sql = validate_sql(sql)
     allowed = {t.lower() for t in allowed_tables}
 
-    uri = f"file:{Path(db_path).resolve().as_posix()}?mode=ro"
-    con = sqlite3.connect(uri, uri=True)
+    uri = Path(db_path).resolve().as_uri() + "?mode=ro"
+    try:
+        con = sqlite3.connect(uri, uri=True)
+    except sqlite3.Error as exc:
+        raise QueryError("Could not open the cleaned database.") from exc
     try:
         def authorizer(action, arg1, arg2, db_name, source):
             if action == _SQLITE_READ:
                 return _OK if (arg1 or "").lower() in allowed else _DENY
+            if action == _SQLITE_FUNCTION and (arg2 or "").lower() in {"load_extension", "readfile", "writefile"}:
+                return _DENY
             if action in (_SQLITE_SELECT, _SQLITE_FUNCTION, _SQLITE_RECURSIVE):
                 return _OK
             return _DENY
 
+        # Reject unexpectedly large values and statements before they consume memory.
+        con.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 2_000_000)
+        con.setlimit(sqlite3.SQLITE_LIMIT_SQL_LENGTH, 100_000)
         con.set_authorizer(authorizer)
         deadline = time.monotonic() + timeout_s
         con.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 10_000)

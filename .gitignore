@@ -1,21 +1,17 @@
-# Secrets
+# Keep local secrets and datasets out of Git
 .env
-
-# Data (rebuilt by the scripts in backend/scripts)
-**/data/*.db
+**/data/
+*.db
 *.sqlite
-
-# Python
+*.sqlite3
+*.tmp
 __pycache__/
 *.pyc
+.pytest_cache/
 .venv/
 venv/
-
-# Node (in case the frontend later uses it)
-node_modules/
-
-# OS / editor
-.DS_Store
-Thumbs.db
 .idea/
 .vscode/
+.DS_Store
+Thumbs.db
+evaluation_results.csv
